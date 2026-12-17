@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="CampusHireHub.BLL/CampusHireHub.BLL.csproj" />
+  <Project Path="CampusHireHub.csproj" />
+  <Project Path="CampusHireHub.DAL/CampusHireHub.DAL.csproj" />
+</Solution>

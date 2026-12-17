@@ -1,0 +1,6 @@
+@CampusHireHub_HostAddress = http://localhost:5094
+
+GET {{CampusHireHub_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
