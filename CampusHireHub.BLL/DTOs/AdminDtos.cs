@@ -1,53 +1,53 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-
+﻿
+using System;
 
 namespace CampusHireHub.BLL.DTOs
 {
     public class AdminDashboardDto
     {
         public int TotalUsers { get; set; }
-
-        public int TotalTasks { get; set; }
-
+        public int NewUsers { get; set; }
+        public int BlockedUsers { get; set; }
         public int PendingReports { get; set; }
-
         public int TotalReports { get; set; }
     }
 
     public class AdminUserResponseDto
     {
-        public string Id { get; set; } = string.Empty;
-
+        public int Id { get; set; }
         public string Email { get; set; } = string.Empty;
-
         public bool IsBlocked { get; set; }
+    }
+
+    public class AdminUserDetailsDto
+    {
+        public int Id { get; set; }
+        public string FullName { get; set; } = string.Empty;
+        public string Email { get; set; } = string.Empty;
+        public string Role { get; set; } = string.Empty;
+        public bool IsEmailVerified { get; set; }
+        public bool IsBlocked { get; set; }
+        public string? BlockReason { get; set; }
+        public DateTime CreatedAt { get; set; }
+        public DateTime? BlockedAt { get; set; }
+        public DateTime UpdatedAt { get; set; }
     }
 
     public class AdminTaskResponseDto
     {
         public int Id { get; set; }
-
         public string Title { get; set; } = string.Empty;
-
         public bool IsHidden { get; set; }
     }
 
     public class AdminActionLogResponseDto
     {
         public int Id { get; set; }
-
-        public string AdminId { get; set; } = string.Empty;
-
-        public string ActionType { get; set; } = string.Empty;
-
+        public int AdminId { get; set; }
+        public string Action { get; set; } = string.Empty;
         public string TargetType { get; set; } = string.Empty;
-
-        public string TargetId { get; set; } = string.Empty;
-
-        public string? Details { get; set; }
-
+        public int TargetId { get; set; }
+        public string? Reason { get; set; }
         public DateTime CreatedAt { get; set; }
     }
 }

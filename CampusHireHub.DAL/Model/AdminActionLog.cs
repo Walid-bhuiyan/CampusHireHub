@@ -1,24 +1,35 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.Text;
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
+using Microsoft.EntityFrameworkCore;
 
+namespace CampusHireHub.DAL.Model;
 
-namespace CampusHireHub.DAL.Model
+[Table("AdminActionLogs")]
+public class AdminActionLog
 {
-    public class AdminActionLog
-    {
-        public int Id { get; set; }
+    [Key]
+    public int Id { get; set; }
 
-        public string AdminId { get; set; } = string.Empty;
+    [Required]
+    [ForeignKey(nameof(Admin))]
+    public int AdminId { get; set; }
 
-        public string ActionType { get; set; } = string.Empty;
+    [Required]
+    [MaxLength(50)]
+    public string Action { get; set; } = string.Empty;
 
-        public string TargetType { get; set; } = string.Empty;
+    [Required]
+    [MaxLength(20)]
+    public string TargetType { get; set; } = string.Empty;
 
-        public string TargetId { get; set; } = string.Empty;
+    public int TargetId { get; set; }
 
-        public string? Details { get; set; }
+    [MaxLength(1000)]
+    public string? Reason { get; set; }
 
-        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
-    }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+    [DeleteBehavior(DeleteBehavior.Restrict)]
+    public User? Admin { get; set; }
 }

@@ -9,9 +9,9 @@ using System.Text;
         {
             public int Id { get; set; }
 
-            public string ReporterId { get; set; } = string.Empty;
+            public int ReporterId { get; set; } 
 
-            public string? ReportedUserId { get; set; }
+            public int? ReportedUserId { get; set; }
 
             public int? TaskItemId { get; set; }
 
@@ -25,7 +25,7 @@ using System.Text;
 
             public string? AdminNote { get; set; }
 
-            public string? ResolvedById { get; set; }
+            public int? ResolvedById { get; set; }
 
             public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
