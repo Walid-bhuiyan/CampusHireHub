@@ -1,3 +1,4 @@
+
 using CampusHireHub.BLL;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -6,6 +7,7 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
     ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
 
 builder.Services.AddBusinessLogic(connectionString);
+
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 
