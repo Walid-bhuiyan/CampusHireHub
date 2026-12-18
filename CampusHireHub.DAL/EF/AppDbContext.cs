@@ -12,5 +12,9 @@ namespace CampusHireHub.DAL.EF
         public DbSet<OtpCode> OtpCodes { get; set; }
         public DbSet<TaskApplication> TaskApplications { get; set; }
         public DbSet<TaskAssignment> TaskAssignments { get; set; }
+
+        public DbSet<Profile> Profiles { get; set; }
+        public DbSet<Skill> Skills { get; set; }
+        public DbSet<UserSkill> UserSkills { get; set; }
     }
 }
