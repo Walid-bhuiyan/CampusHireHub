@@ -1,4 +1,4 @@
-﻿
+﻿using Microsoft.EntityFrameworkCore;
 using System;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
@@ -6,6 +6,7 @@ using System.ComponentModel.DataAnnotations.Schema;
 namespace CampusHireHub.DAL.Model;
 
 [Table("Notifications")]
+[Index(nameof(UserId), nameof(IsRead))]
 public class Notification
 {
     [Key]
@@ -15,16 +16,13 @@ public class Notification
     [ForeignKey(nameof(User))]
     public int UserId { get; set; }
 
-    [Required]
-    [MaxLength(100)]
+    [MaxLength(150)]
     public string Title { get; set; } = string.Empty;
 
-    [Required]
-    [MaxLength(1000)]
+    [MaxLength(500)]
     public string Message { get; set; } = string.Empty;
 
-    [Required]
-    [MaxLength(50)]
+    [MaxLength(40)]
     [AllowedNotificationType]
     public string Type { get; set; } = string.Empty;
 
@@ -39,16 +37,28 @@ public class Notification
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     public DateTime? ReadAt { get; set; }
-
+    [DeleteBehavior(DeleteBehavior.Restrict)]
     public User? User { get; set; }
 }
 
 public class AllowedNotificationTypeAttribute : ValidationAttribute
 {
     private static readonly string[] AllowedTypes =
-    {
-        "Report"
-    };
+ {
+    "Welcome",
+    "ApplicationReceived",
+    "ApplicationAccepted",
+    "ApplicationRejected",
+    "WorkSubmitted",
+    "RevisionRequested",
+    "SubmissionApproved",
+    "TaskCancelled",
+    "TaskExpired",
+    "ReviewReceived",
+    "ReportResolved",
+    "AccountBlocked",
+    "AccountUnblocked"
+};
 
     public override bool IsValid(object? value)
     {
