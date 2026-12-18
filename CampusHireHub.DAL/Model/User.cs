@@ -1,19 +1,38 @@
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using Microsoft.EntityFrameworkCore;
 
 namespace CampusHireHub.DAL.Model;
 
+public class AllowedRole : ValidationAttribute
+{
+    protected override ValidationResult? IsValid(object? value, ValidationContext validationContext)
+    {
+        if (value != null)
+        {
+            string role = value.ToString()!;
+            if (role != "User" && role != "Admin")
+            {
+                return new ValidationResult(ErrorMessage ?? "Role should be in (User/Admin)");
+            }
+        }
+        return ValidationResult.Success;
+    }
+}
+
 [Table("Users")]
+[Index(nameof(Email), IsUnique = true)]
 public class User
 {
     [Key]
     public int Id { get; set; }
 
-    [Required]
+    [Required(ErrorMessage = "Full name is required")]
     [MaxLength(100)]
     public string FullName { get; set; } = string.Empty;
 
-    [Required]
+    [Required(ErrorMessage = "Email is required")]
+    [EmailAddress(ErrorMessage = "Invalid email format")]
     [MaxLength(100)]
     public string Email { get; set; } = string.Empty;
 
@@ -23,6 +42,7 @@ public class User
 
     [Required]
     [MaxLength(10)]
+    [AllowedRole()]
     public string Role { get; set; } = "User";
 
     public bool IsEmailVerified { get; set; }

@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace CampusHireHub.DAL.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20261217190038_Initial")]
+    [Migration("20261218080513_Initial")]
     partial class Initial
     {
         /// <inheritdoc />
@@ -62,12 +62,7 @@ namespace CampusHireHub.DAL.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("OtpCodes", t =>
-                        {
-                            t.HasCheckConstraint("CK_OtpCodes_AttemptCount", "[AttemptCount] BETWEEN 0 AND 5");
-
-                            t.HasCheckConstraint("CK_OtpCodes_Purpose", "[Purpose] IN ('EmailVerify','PasswordReset')");
-                        });
+                    b.ToTable("OtpCodes");
                 });
 
             modelBuilder.Entity("CampusHireHub.DAL.Model.RefreshToken", b =>
@@ -140,7 +135,6 @@ namespace CampusHireHub.DAL.Migrations
                         .HasColumnType("int");
 
                     b.Property<decimal>("ProposedPrice")
-                        .HasPrecision(10, 2)
                         .HasColumnType("decimal(10,2)");
 
                     b.Property<string>("RejectReason")
@@ -164,27 +158,9 @@ namespace CampusHireHub.DAL.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasAlternateKey("Id", "TaskId", "ApplicantId")
-                        .HasName("AK_TaskApplication");
-
                     b.HasIndex("ApplicantId");
 
-                    b.HasIndex(new[] { "TaskId" }, "UX_TaskApplications_AcceptedPerTask")
-                        .IsUnique()
-                        .HasFilter("[Status] = 'Accepted'");
-
-                    b.HasIndex(new[] { "TaskId", "ApplicantId" }, "UX_TaskApplications_ActivePerApplicant")
-                        .IsUnique()
-                        .HasFilter("[Status] IN ('Pending','Accepted')");
-
-                    b.ToTable("TaskApplications", t =>
-                        {
-                            t.HasCheckConstraint("CK_TaskApplications_EstimatedDays", "[EstimatedDays] IS NULL OR [EstimatedDays] BETWEEN 1 AND 365");
-
-                            t.HasCheckConstraint("CK_TaskApplications_ProposedPrice", "[ProposedPrice] >= 0");
-
-                            t.HasCheckConstraint("CK_TaskApplications_Status", "[Status] IN ('Pending','Accepted','Rejected','Withdrawn','Abandoned')");
-                        });
+                    b.ToTable("TaskApplications");
                 });
 
             modelBuilder.Entity("CampusHireHub.DAL.Model.TaskAssignment", b =>
@@ -196,7 +172,6 @@ namespace CampusHireHub.DAL.Migrations
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
                     b.Property<decimal>("AgreedPrice")
-                        .HasPrecision(10, 2)
                         .HasColumnType("decimal(10,2)");
 
                     b.Property<int>("ApplicationId")
@@ -233,23 +208,7 @@ namespace CampusHireHub.DAL.Migrations
 
                     b.HasIndex("WorkerId");
 
-                    b.HasIndex("ApplicationId", "TaskId", "WorkerId")
-                        .IsUnique();
-
-                    b.HasIndex(new[] { "TaskId" }, "UX_TaskAssignments_ActivePerTask")
-                        .IsUnique()
-                        .HasFilter("[Status] = 'Active'");
-
-                    b.ToTable("TaskAssignments", t =>
-                        {
-                            t.HasCheckConstraint("CK_TaskAssignments_AgreedPrice", "[AgreedPrice] >= 0");
-
-                            t.HasCheckConstraint("CK_TaskAssignments_Dates", "[EndedAt] IS NULL OR [EndedAt] >= [StartedAt]");
-
-                            t.HasCheckConstraint("CK_TaskAssignments_EndedAt", "([Status] = 'Active' AND [EndedAt] IS NULL) OR ([Status] <> 'Active' AND [EndedAt] IS NOT NULL)");
-
-                            t.HasCheckConstraint("CK_TaskAssignments_Status", "[Status] IN ('Active','Completed','Abandoned','Cancelled')");
-                        });
+                    b.ToTable("TaskAssignments");
                 });
 
             modelBuilder.Entity("CampusHireHub.DAL.Model.User", b =>
@@ -319,10 +278,7 @@ namespace CampusHireHub.DAL.Migrations
                     b.HasIndex("Email")
                         .IsUnique();
 
-                    b.ToTable("Users", t =>
-                        {
-                            t.HasCheckConstraint("CK_Users_Role", "[Role] IN ('User','Admin')");
-                        });
+                    b.ToTable("Users");
                 });
 
             modelBuilder.Entity("CampusHireHub.DAL.Model.OtpCode", b =>
@@ -367,19 +323,17 @@ namespace CampusHireHub.DAL.Migrations
 
             modelBuilder.Entity("CampusHireHub.DAL.Model.TaskAssignment", b =>
                 {
+                    b.HasOne("CampusHireHub.DAL.Model.TaskApplication", "Application")
+                        .WithOne("Assignment")
+                        .HasForeignKey("CampusHireHub.DAL.Model.TaskAssignment", "ApplicationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("CampusHireHub.DAL.Model.User", "Worker")
                         .WithMany("Assignments")
                         .HasForeignKey("WorkerId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
-
-                    b.HasOne("CampusHireHub.DAL.Model.TaskApplication", "Application")
-                        .WithOne("Assignment")
-                        .HasForeignKey("CampusHireHub.DAL.Model.TaskAssignment", "ApplicationId", "TaskId", "WorkerId")
-                        .HasPrincipalKey("CampusHireHub.DAL.Model.TaskApplication", "Id", "TaskId", "ApplicantId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired()
-                        .HasConstraintName("FK_TaskAssignments_TaskApplications");
 
                     b.Navigation("Application");
 

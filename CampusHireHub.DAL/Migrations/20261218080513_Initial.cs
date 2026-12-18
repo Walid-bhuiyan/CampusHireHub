@@ -36,7 +36,6 @@ namespace CampusHireHub.DAL.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_Users", x => x.Id);
-                    table.CheckConstraint("CK_Users_Role", "[Role] IN ('User','Admin')");
                 });
 
             migrationBuilder.CreateTable(
@@ -56,8 +55,6 @@ namespace CampusHireHub.DAL.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_OtpCodes", x => x.Id);
-                    table.CheckConstraint("CK_OtpCodes_AttemptCount", "[AttemptCount] BETWEEN 0 AND 5");
-                    table.CheckConstraint("CK_OtpCodes_Purpose", "[Purpose] IN ('EmailVerify','PasswordReset')");
                     table.ForeignKey(
                         name: "FK_OtpCodes_Users_UserId",
                         column: x => x.UserId,
@@ -106,7 +103,7 @@ namespace CampusHireHub.DAL.Migrations
                     TaskId = table.Column<int>(type: "int", nullable: false),
                     ApplicantId = table.Column<int>(type: "int", nullable: false),
                     CoverMessage = table.Column<string>(type: "nvarchar(1000)", maxLength: 1000, nullable: false),
-                    ProposedPrice = table.Column<decimal>(type: "decimal(10,2)", precision: 10, scale: 2, nullable: false),
+                    ProposedPrice = table.Column<decimal>(type: "decimal(10,2)", nullable: false),
                     EstimatedDays = table.Column<int>(type: "int", nullable: true),
                     Status = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: false),
                     RejectReason = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true),
@@ -118,10 +115,6 @@ namespace CampusHireHub.DAL.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_TaskApplications", x => x.Id);
-                    table.UniqueConstraint("AK_TaskApplication", x => new { x.Id, x.TaskId, x.ApplicantId });
-                    table.CheckConstraint("CK_TaskApplications_EstimatedDays", "[EstimatedDays] IS NULL OR [EstimatedDays] BETWEEN 1 AND 365");
-                    table.CheckConstraint("CK_TaskApplications_ProposedPrice", "[ProposedPrice] >= 0");
-                    table.CheckConstraint("CK_TaskApplications_Status", "[Status] IN ('Pending','Accepted','Rejected','Withdrawn','Abandoned')");
                     table.ForeignKey(
                         name: "FK_TaskApplications_Users_ApplicantId",
                         column: x => x.ApplicantId,
@@ -139,7 +132,7 @@ namespace CampusHireHub.DAL.Migrations
                     TaskId = table.Column<int>(type: "int", nullable: false),
                     WorkerId = table.Column<int>(type: "int", nullable: false),
                     ApplicationId = table.Column<int>(type: "int", nullable: false),
-                    AgreedPrice = table.Column<decimal>(type: "decimal(10,2)", precision: 10, scale: 2, nullable: false),
+                    AgreedPrice = table.Column<decimal>(type: "decimal(10,2)", nullable: false),
                     Status = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: false),
                     StartedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
                     EndedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
@@ -149,15 +142,11 @@ namespace CampusHireHub.DAL.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_TaskAssignments", x => x.Id);
-                    table.CheckConstraint("CK_TaskAssignments_AgreedPrice", "[AgreedPrice] >= 0");
-                    table.CheckConstraint("CK_TaskAssignments_Dates", "[EndedAt] IS NULL OR [EndedAt] >= [StartedAt]");
-                    table.CheckConstraint("CK_TaskAssignments_EndedAt", "([Status] = 'Active' AND [EndedAt] IS NULL) OR ([Status] <> 'Active' AND [EndedAt] IS NOT NULL)");
-                    table.CheckConstraint("CK_TaskAssignments_Status", "[Status] IN ('Active','Completed','Abandoned','Cancelled')");
                     table.ForeignKey(
-                        name: "FK_TaskAssignments_TaskApplications",
-                        columns: x => new { x.ApplicationId, x.TaskId, x.WorkerId },
+                        name: "FK_TaskAssignments_TaskApplications_ApplicationId",
+                        column: x => x.ApplicationId,
                         principalTable: "TaskApplications",
-                        principalColumns: new[] { "Id", "TaskId", "ApplicantId" },
+                        principalColumn: "Id",
                         onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_TaskAssignments_Users_WorkerId",
@@ -194,42 +183,15 @@ namespace CampusHireHub.DAL.Migrations
                 column: "ApplicantId");
 
             migrationBuilder.CreateIndex(
-                name: "UX_TaskApplications_AcceptedPerTask",
-                table: "TaskApplications",
-                column: "TaskId",
-                unique: true,
-                filter: "[Status] = 'Accepted'");
-
-            migrationBuilder.CreateIndex(
-                name: "UX_TaskApplications_ActivePerApplicant",
-                table: "TaskApplications",
-                columns: new[] { "TaskId", "ApplicantId" },
-                unique: true,
-                filter: "[Status] IN ('Pending','Accepted')");
-
-            migrationBuilder.CreateIndex(
                 name: "IX_TaskAssignments_ApplicationId",
                 table: "TaskAssignments",
                 column: "ApplicationId",
                 unique: true);
 
             migrationBuilder.CreateIndex(
-                name: "IX_TaskAssignments_ApplicationId_TaskId_WorkerId",
-                table: "TaskAssignments",
-                columns: new[] { "ApplicationId", "TaskId", "WorkerId" },
-                unique: true);
-
-            migrationBuilder.CreateIndex(
                 name: "IX_TaskAssignments_WorkerId",
                 table: "TaskAssignments",
                 column: "WorkerId");
-
-            migrationBuilder.CreateIndex(
-                name: "UX_TaskAssignments_ActivePerTask",
-                table: "TaskAssignments",
-                column: "TaskId",
-                unique: true,
-                filter: "[Status] = 'Active'");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Users_Email",

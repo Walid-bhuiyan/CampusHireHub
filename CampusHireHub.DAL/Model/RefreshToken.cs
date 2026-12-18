@@ -1,15 +1,16 @@
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using Microsoft.EntityFrameworkCore;
 
 namespace CampusHireHub.DAL.Model;
 
 [Table("RefreshTokens")]
+[Index(nameof(TokenHash), IsUnique = true)]
 public class RefreshToken
 {
     [Key]
     public int Id { get; set; }
 
-    [ForeignKey(nameof(User))]
     public int UserId { get; set; }
 
     [Required]
@@ -25,12 +26,14 @@ public class RefreshToken
 
     public DateTime? RevokedAt { get; set; }
 
-    [ForeignKey(nameof(ReplacedByToken))]
     public int? ReplacedByTokenId { get; set; }
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
+    [ForeignKey(nameof(UserId))]
     public User User { get; set; } = null!;
 
+    [ForeignKey(nameof(ReplacedByTokenId))]
+    [DeleteBehavior(DeleteBehavior.Restrict)]
     public RefreshToken? ReplacedByToken { get; set; }
 }
