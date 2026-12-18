@@ -1,8 +1,9 @@
 using CampusHireHub.DAL.EF;
+using CampusHireHub.DAL.Repositories;
+using CampusHireHub.DAL.Repositories.Implementations;
+using CampusHireHub.DAL.Repositories.Interfaces;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using CampusHireHub.DAL.Repositories.Interfaces;
-using CampusHireHub.DAL.Repositories.Implementations;
 
 namespace CampusHireHub.DAL;
 
@@ -12,6 +13,10 @@ public static class DependencyInjection
     {
         services.AddDbContext<AppDbContext>(options => options.UseSqlServer(connectionString));
         services.AddScoped<IUserRepository, UserRepository>();
+        services.AddScoped<INotificationRepository, NotificationRepository>();
+        services.AddScoped<IReportRepository, ReportRepository>();
+        services.AddScoped<IAdminRepository, AdminRepository>();
+        services.AddScoped<IAdminActionLogRepository, AdminActionLogRepository>();
         return services;
     }
 }

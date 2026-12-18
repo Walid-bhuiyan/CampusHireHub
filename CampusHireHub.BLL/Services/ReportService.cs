@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using CampusHireHub.BLL.DTOs;
 using CampusHireHub.DAL.Model;
 using CampusHireHub.DAL.Repositories;
+using CampusHireHub.DAL.Repositories.Interfaces;
 
 namespace CampusHireHub.BLL.Services
 {
@@ -23,15 +24,18 @@ namespace CampusHireHub.BLL.Services
         private readonly IReportRepository _repository;
         private readonly IUserRepository _userRepository;
         private readonly IAdminActionLogService _actionLogService;
+        private readonly INotificationService _notificationService;
 
         public ReportService(
             IReportRepository repository,
             IUserRepository userRepository,
-            IAdminActionLogService actionLogService)
+            IAdminActionLogService actionLogService,
+            INotificationService notificationService)
         {
             _repository = repository;
             _userRepository = userRepository;
             _actionLogService = actionLogService;
+            _notificationService = notificationService;
         }
 
         private static ReportResponseDto MapToDto(Report report)
@@ -40,8 +44,9 @@ namespace CampusHireHub.BLL.Services
             {
                 Id = report.Id,
                 Reason = report.Reason,
-                Description = report.Description,
+                Details = report.Details,
                 Status = report.Status,
+                AdminAction = report.AdminAction,
                 AdminNote = report.AdminNote,
                 CreatedAt = report.CreatedAt,
                 ResolvedAt = report.ResolvedAt
@@ -86,10 +91,10 @@ namespace CampusHireHub.BLL.Services
             if (dto.ReportedUserId.HasValue)
                 targetCount++;
 
-            if (dto.TaskItemId.HasValue)
+            if (dto.ReportedTaskId.HasValue)
                 targetCount++;
 
-            if (dto.ReviewId.HasValue)
+            if (dto.ReportedReviewId.HasValue)
                 targetCount++;
 
             if (targetCount != 1)
@@ -99,31 +104,25 @@ namespace CampusHireHub.BLL.Services
             if (dto.ReportedUserId.HasValue && dto.ReportedUserId.Value <= 0)
                 throw new ArgumentException("Invalid reported user ID.");
 
-            if (dto.TaskItemId.HasValue && dto.TaskItemId.Value <= 0)
+            if (dto.ReportedTaskId.HasValue && dto.ReportedTaskId.Value <= 0)
                 throw new ArgumentException("Invalid task ID.");
 
-            if (dto.ReviewId.HasValue && dto.ReviewId.Value <= 0)
+            if (dto.ReportedReviewId.HasValue && dto.ReportedReviewId.Value <= 0)
                 throw new ArgumentException("Invalid review ID.");
 
-            if (string.IsNullOrWhiteSpace(dto.Reason))
-                throw new ArgumentException("Report reason is required.");
+            if (string.IsNullOrWhiteSpace(dto.Reason) ||
+                dto.Reason.Trim().Length > 100)
+                throw new ArgumentException("Reason must be between 1 and 100 characters.");
 
-            if (dto.Reason.Trim().Length > 100)
-                throw new ArgumentException("Report reason cannot exceed 100 characters.");
-
-            if (string.IsNullOrWhiteSpace(dto.Description))
-                throw new ArgumentException("Report description is required.");
-
-            if (dto.Description.Trim().Length < 10 ||
-                dto.Description.Trim().Length > 1000)
+            if (string.IsNullOrWhiteSpace(dto.Details) ||
+                dto.Details.Trim().Length < 10 ||
+                dto.Details.Trim().Length > 1000)
                 throw new ArgumentException(
-                    "Report description must be between 10 and 1000 characters.");
+                    "Report details must be between 10 and 1000 characters.");
 
-            // Prevent users from reporting themselves.
             if (dto.ReportedUserId == reporterId)
                 throw new ArgumentException("You cannot report yourself.");
 
-            // Validate reported user existence.
             if (dto.ReportedUserId.HasValue)
             {
                 var reportedUser = await _userRepository
@@ -133,11 +132,10 @@ namespace CampusHireHub.BLL.Services
                     throw new ArgumentException("Reported user not found.");
             }
 
-            // Prevent duplicate pending reports for the same target.
             bool alreadyReported = await _repository.HasPendingReportAsync(
                 dto.ReportedUserId,
-                dto.TaskItemId,
-                dto.ReviewId);
+                dto.ReportedTaskId,
+                dto.ReportedReviewId);
 
             if (alreadyReported)
                 throw new InvalidOperationException(
@@ -147,12 +145,13 @@ namespace CampusHireHub.BLL.Services
             {
                 ReporterId = reporterId,
                 ReportedUserId = dto.ReportedUserId,
-                TaskItemId = dto.TaskItemId,
-                ReviewId = dto.ReviewId,
+                ReportedTaskId = dto.ReportedTaskId,
+                ReportedReviewId = dto.ReportedReviewId,
                 Reason = dto.Reason.Trim(),
-                Description = dto.Description.Trim(),
+                Details = dto.Details.Trim(),
                 Status = "Pending",
-                CreatedAt = DateTime.UtcNow
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
             };
 
             await _repository.AddAsync(report);
@@ -172,31 +171,53 @@ namespace CampusHireHub.BLL.Services
             if (dto == null)
                 throw new ArgumentNullException(nameof(dto));
 
+            var status = dto.Status?.Trim();
+            var adminAction = dto.AdminAction?.Trim();
+
+            if (status != "Resolved" && status != "Dismissed")
+                throw new ArgumentException(
+                    "Status must be either Resolved or Dismissed.");
+
+            if (string.IsNullOrWhiteSpace(adminAction) ||
+                adminAction.Length > 100)
+                throw new ArgumentException(
+                    "Admin action must be between 1 and 100 characters.");
+
             if (dto.AdminNote?.Trim().Length > 500)
                 throw new ArgumentException(
                     "Admin note cannot exceed 500 characters.");
 
             var report = await _repository.GetByIdAsync(id);
 
-            if (report == null || report.Status == "Resolved")
+            if (report == null || report.Status != "Pending")
                 return false;
 
-            report.Status = "Resolved";
+            report.Status = status;
+            report.AdminAction = adminAction;
             report.AdminNote = string.IsNullOrWhiteSpace(dto.AdminNote)
                 ? null
                 : dto.AdminNote.Trim();
 
             report.ResolvedById = adminId;
             report.ResolvedAt = DateTime.UtcNow;
+            report.UpdatedAt = DateTime.UtcNow;
 
             await _repository.UpdateAsync(report);
 
             await _actionLogService.CreateLogAsync(
                 adminId,
-                "Resolve Report",
+                status == "Resolved" ? "Resolve Report" : "Dismiss Report",
                 "Report",
                 id,
-                report.AdminNote);
+                adminAction);
+
+            await _notificationService.CreateAsync(
+                report.ReporterId,
+                "Report",
+                "Report Update",
+                $"Your report #{id} has been {status.ToLowerInvariant()}.",
+                "Report",
+                id);
 
             return true;
         }

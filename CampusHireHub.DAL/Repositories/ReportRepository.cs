@@ -15,8 +15,8 @@ namespace CampusHireHub.DAL.Repositories
 
         Task<bool> HasPendingReportAsync(
             int? reportedUserId,
-            int? taskItemId,
-            int? reviewId);
+            int? reportedTaskId,
+            int? reportedReviewId);
 
         Task AddAsync(Report report);
 
@@ -55,11 +55,10 @@ namespace CampusHireHub.DAL.Repositories
                 .ToListAsync();
         }
 
-        // Check whether a pending report already exists for the target
         public async Task<bool> HasPendingReportAsync(
             int? reportedUserId,
-            int? taskItemId,
-            int? reviewId)
+            int? reportedTaskId,
+            int? reportedReviewId)
         {
             return await _context.Reports.AnyAsync(r =>
                 r.Status == "Pending" &&
@@ -67,11 +66,11 @@ namespace CampusHireHub.DAL.Repositories
                     (reportedUserId.HasValue &&
                      r.ReportedUserId == reportedUserId) ||
 
-                    (taskItemId.HasValue &&
-                     r.TaskItemId == taskItemId) ||
+                    (reportedTaskId.HasValue &&
+                     r.ReportedTaskId == reportedTaskId) ||
 
-                    (reviewId.HasValue &&
-                     r.ReviewId == reviewId)
+                    (reportedReviewId.HasValue &&
+                     r.ReportedReviewId == reportedReviewId)
                 ));
         }
 

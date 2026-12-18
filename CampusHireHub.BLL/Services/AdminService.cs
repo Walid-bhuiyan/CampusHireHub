@@ -5,6 +5,9 @@ using System.Linq;
 using System.Threading.Tasks;
 using CampusHireHub.BLL.DTOs;
 using CampusHireHub.DAL.Repositories;
+using CampusHireHub.DAL.Repositories.Interfaces;
+
+using CampusHireHub.BLL.Services;
 
 namespace CampusHireHub.BLL.Services
 {
