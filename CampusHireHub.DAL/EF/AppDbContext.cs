@@ -1,3 +1,4 @@
+
 using CampusHireHub.DAL.Model;
 using Microsoft.EntityFrameworkCore;
 
@@ -12,8 +13,15 @@ namespace CampusHireHub.DAL.EF
         public DbSet<OtpCode> OtpCodes { get; set; }
         public DbSet<TaskApplication> TaskApplications { get; set; }
         public DbSet<TaskAssignment> TaskAssignments { get; set; }
+
+        // Member 4 - Admin, Notification and Report
         public DbSet<Notification> Notifications { get; set; }
         public DbSet<Report> Reports { get; set; }
         public DbSet<AdminActionLog> AdminActionLogs { get; set; }
+
+        // Member 3 - Profile and Skill
+        public DbSet<Profile> Profiles { get; set; }
+        public DbSet<Skill> Skills { get; set; }
+        public DbSet<UserSkill> UserSkills { get; set; }
     }
 }

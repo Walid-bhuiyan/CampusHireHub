@@ -16,7 +16,7 @@ public class RefreshToken
     [Required]
     [Column(TypeName = "char(64)")]
     [MaxLength(64)]
-    public string TokenHash { get; set; } = string.Empty;
+    public string TokenHash { get; set; }
 
     public DateTime ExpiresAt { get; set; }
 
@@ -28,7 +28,7 @@ public class RefreshToken
 
     public int? ReplacedByTokenId { get; set; }
 
-    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime CreatedAt { get; set; }
 
     [ForeignKey(nameof(UserId))]
     public User User { get; set; } = null!;
