@@ -37,11 +37,13 @@ public class Profile
 
     [Required]
     [StringLength(150, MinimumLength = 2)]
-    public string University { get; set; }
+
+    public string University { get; set; } = string.Empty;
 
     [Required]
     [StringLength(100, MinimumLength = 2)]
-    public string Department { get; set; }
+  
+    public string Department { get; set; } = string.Empty;
 
     [MaxLength(30)]
     public string? StudentId { get; set; }
