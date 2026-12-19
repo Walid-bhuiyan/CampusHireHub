@@ -16,6 +16,7 @@ if (string.IsNullOrWhiteSpace(jwtKey) || jwtKey.Length < 32)
 }
 
 builder.Services.AddBusinessLogic(connectionString);
+
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 

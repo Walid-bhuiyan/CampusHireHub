@@ -2,13 +2,16 @@ using CampusHireHub.BLL.Mapper;
 using CampusHireHub.BLL.Services.Implementations;
 using CampusHireHub.BLL.Services.Interfaces;
 using CampusHireHub.DAL;
+using CampusHireHub.BLL.Services;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace CampusHireHub.BLL;
 
 public static class DependencyInjection
 {
-    public static IServiceCollection AddBusinessLogic(this IServiceCollection services, string connectionString)
+    public static IServiceCollection AddBusinessLogic(
+        this IServiceCollection services,
+        string connectionString)
     {
         services.AddDataAccess(connectionString);
 
@@ -19,6 +22,12 @@ public static class DependencyInjection
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<ITaskApplicationService, TaskApplicationService>();
         services.AddScoped<ITaskAssignmentService, TaskAssignmentService>();
+
+        services.AddScoped<INotificationService, NotificationService>();
+        services.AddScoped<IReportService, ReportService>();
+        services.AddScoped<IAdminService, AdminService>();
+        services.AddScoped<IAdminActionLogService, AdminActionLogService>();
+
         return services;
     }
 }
