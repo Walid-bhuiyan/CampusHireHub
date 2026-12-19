@@ -12,6 +12,11 @@ public static class DependencyInjection
     {
         services.AddDbContext<AppDbContext>(options => options.UseSqlServer(connectionString));
         services.AddScoped<IUserRepository, UserRepository>();
+        services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
+        services.AddScoped<IOtpCodeRepository, OtpCodeRepository>();
+        services.AddScoped<ITaskItemRepository, TaskItemRepository>();
+        services.AddScoped<ITaskApplicationRepository, TaskApplicationRepository>();
+        services.AddScoped<ITaskAssignmentRepository, TaskAssignmentRepository>();
         return services;
     }
 }

@@ -22,6 +22,44 @@ namespace CampusHireHub.DAL.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("CampusHireHub.DAL.Model.Category", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("IconName")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("Categories");
+                });
+
             modelBuilder.Entity("CampusHireHub.DAL.Model.OtpCode", b =>
                 {
                     b.Property<int>("Id")
@@ -231,6 +269,10 @@ namespace CampusHireHub.DAL.Migrations
 
                     b.HasIndex("ApplicantId");
 
+                    b.HasIndex("Status");
+
+                    b.HasIndex("TaskId", "ApplicantId");
+
                     b.ToTable("TaskApplications");
                 });
 
@@ -277,9 +319,86 @@ namespace CampusHireHub.DAL.Migrations
                     b.HasIndex("ApplicationId")
                         .IsUnique();
 
+                    b.HasIndex("TaskId");
+
                     b.HasIndex("WorkerId");
 
                     b.ToTable("TaskAssignments");
+                });
+
+            modelBuilder.Entity("CampusHireHub.DAL.Model.TaskItem", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("Budget")
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<string>("CancelReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("CategoryId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("Deadline")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(5000)
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("PosterId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("RepostedFromTaskId")
+                        .HasColumnType("int");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CategoryId");
+
+                    b.HasIndex("Deadline");
+
+                    b.HasIndex("PosterId");
+
+                    b.HasIndex("RepostedFromTaskId");
+
+                    b.HasIndex("Status");
+
+                    b.ToTable("TaskItems");
                 });
 
             modelBuilder.Entity("CampusHireHub.DAL.Model.User", b =>
@@ -415,7 +534,15 @@ namespace CampusHireHub.DAL.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("CampusHireHub.DAL.Model.TaskItem", "Task")
+                        .WithMany("Applications")
+                        .HasForeignKey("TaskId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.Navigation("Applicant");
+
+                    b.Navigation("Task");
                 });
 
             modelBuilder.Entity("CampusHireHub.DAL.Model.TaskAssignment", b =>
@@ -423,6 +550,12 @@ namespace CampusHireHub.DAL.Migrations
                     b.HasOne("CampusHireHub.DAL.Model.TaskApplication", "Application")
                         .WithOne("Assignment")
                         .HasForeignKey("CampusHireHub.DAL.Model.TaskAssignment", "ApplicationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CampusHireHub.DAL.Model.TaskItem", "Task")
+                        .WithMany("Assignments")
+                        .HasForeignKey("TaskId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
@@ -434,7 +567,35 @@ namespace CampusHireHub.DAL.Migrations
 
                     b.Navigation("Application");
 
+                    b.Navigation("Task");
+
                     b.Navigation("Worker");
+                });
+
+            modelBuilder.Entity("CampusHireHub.DAL.Model.TaskItem", b =>
+                {
+                    b.HasOne("CampusHireHub.DAL.Model.Category", "Category")
+                        .WithMany("Tasks")
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CampusHireHub.DAL.Model.User", "Poster")
+                        .WithMany()
+                        .HasForeignKey("PosterId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CampusHireHub.DAL.Model.TaskItem", "RepostedFromTask")
+                        .WithMany()
+                        .HasForeignKey("RepostedFromTaskId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Category");
+
+                    b.Navigation("Poster");
+
+                    b.Navigation("RepostedFromTask");
                 });
 
             modelBuilder.Entity("CampusHireHub.DAL.Model.UserSkill", b =>
@@ -456,9 +617,21 @@ namespace CampusHireHub.DAL.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("CampusHireHub.DAL.Model.Category", b =>
+                {
+                    b.Navigation("Tasks");
+                });
+
             modelBuilder.Entity("CampusHireHub.DAL.Model.TaskApplication", b =>
                 {
                     b.Navigation("Assignment");
+                });
+
+            modelBuilder.Entity("CampusHireHub.DAL.Model.TaskItem", b =>
+                {
+                    b.Navigation("Applications");
+
+                    b.Navigation("Assignments");
                 });
 
             modelBuilder.Entity("CampusHireHub.DAL.Model.User", b =>

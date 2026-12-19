@@ -22,6 +22,8 @@ public class AllowedApplicationStatus : ValidationAttribute
 }
 
 [Table("TaskApplications")]
+[Index(nameof(TaskId), nameof(ApplicantId))]
+[Index(nameof(Status))]
 public class TaskApplication
 {
     [Key]
@@ -58,6 +60,10 @@ public class TaskApplication
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+
+    [ForeignKey(nameof(TaskId))]
+    [DeleteBehavior(DeleteBehavior.Restrict)]
+    public TaskItem Task { get; set; } = null!;
 
     [ForeignKey(nameof(ApplicantId))]
     [DeleteBehavior(DeleteBehavior.Restrict)]
