@@ -31,13 +31,25 @@ public class ReviewService : IReviewService
         return _mapper.Map<List<ReviewDto>>(await _reviews.GetPublicByTaskAsync(taskId));
     }
 
-    public async Task<ReviewDto> CreateAsync(int assignmentId, string direction, ReviewInputDto dto)
+    public async Task<ReviewDto> CreateAsync(int userId, int taskId, ReviewInputDto dto)
     {
         Validate(dto);
-        if (direction != "PosterToWorker" && direction != "WorkerToPoster")
-            throw AppException.BadRequest("Invalid review direction");
-        var assignment = await _assignments.GetByIdAsync(assignmentId)
+        var task = await _tasks.GetByIdAsync(taskId) ?? throw AppException.NotFound("Task not found");
+        var completed = (await _assignments.GetByTaskAsync(taskId)).FirstOrDefault(a => a.Status == "Completed")
+            ?? throw AppException.Conflict("Only completed tasks can be reviewed");
+
+        // poster reviews the worker, worker reviews the poster, nobody else
+        string direction;
+        if (task.PosterId == userId)
+            direction = "PosterToWorker";
+        else if (completed.WorkerId == userId)
+            direction = "WorkerToPoster";
+        else
+            throw AppException.Forbidden("Only the poster or the worker of this task can review");
+
+        var assignment = await _assignments.GetByIdAsync(completed.Id)
             ?? throw AppException.NotFound("Assignment not found");
+        int assignmentId = assignment.Id;
         var now = DateTime.UtcNow;
         if (assignment.Status != "Completed" || assignment.Task.Status != "Completed" ||
             assignment.Task.IsDeleted || assignment.EndedAt == null ||
@@ -59,11 +71,14 @@ public class ReviewService : IReviewService
         return _mapper.Map<ReviewDto>(review);
     }
 
-    public async Task<ReviewDto> UpdateAsync(int id, ReviewInputDto dto)
+    public async Task<ReviewDto> UpdateAsync(int userId, int id, ReviewInputDto dto)
     {
         Validate(dto);
         var review = await _reviews.GetByIdAsync(id)
             ?? throw AppException.NotFound("Review not found");
+        int reviewerId = review.Direction == "PosterToWorker" ? review.Assignment.Task.PosterId : review.Assignment.WorkerId;
+        if (reviewerId != userId)
+            throw AppException.Forbidden("You can only edit your own review");
         var now = DateTime.UtcNow;
         if (review.IsHidden || now > review.CreatedAt.AddHours(24))
             throw AppException.Conflict("Review cannot be edited");

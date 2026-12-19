@@ -33,6 +33,11 @@ namespace CampusHireHub.DAL.Repositories.Implementations
                 .ToListAsync();
         }
 
+        public async Task<int> CountByTaskAsync(int taskId)
+        {
+            return await _db.TaskAttachments.CountAsync(a => a.TaskId == taskId);
+        }
+
         public async Task AddAsync(TaskAttachment attachment)
         {
             await _db.TaskAttachments.AddAsync(attachment);

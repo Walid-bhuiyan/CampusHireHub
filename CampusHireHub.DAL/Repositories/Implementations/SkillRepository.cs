@@ -58,6 +58,23 @@ public class SkillRepository : ISkillRepository
         _context.UserSkills.RemoveRange(userSkills);
     }
 
+    public async Task<Skill?> GetByIdAsync(int id)
+    {
+        return await _context.Skills.FindAsync(id);
+    }
+
+    // a skill used by any user or task can not be deleted
+    public async Task<bool> IsUsedAsync(int skillId)
+    {
+        return await _context.UserSkills.AnyAsync(us => us.SkillId == skillId)
+            || await _context.TaskSkills.AnyAsync(ts => ts.SkillId == skillId);
+    }
+
+    public void RemoveSkill(Skill skill)
+    {
+        _context.Skills.Remove(skill);
+    }
+
     public async Task SaveChangesAsync()
     {
         await _context.SaveChangesAsync();

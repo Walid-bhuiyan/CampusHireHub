@@ -33,6 +33,7 @@ public static class DependencyInjection
         services.AddScoped<IReportService, ReportService>();
         services.AddScoped<IAdminService, AdminService>();
         services.AddScoped<IAdminActionLogService, AdminActionLogService>();
+        services.AddScoped<IAdminContentService, AdminContentService>();
         services.AddScoped<IProfileService, ProfileService>();
         services.AddScoped<ISkillService, SkillService>();
         services.AddScoped<IReviewService, ReviewService>();

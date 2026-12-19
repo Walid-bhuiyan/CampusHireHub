@@ -2,7 +2,6 @@ using AutoMapper;
 using CampusHireHub.BLL.DTOs.Task;
 using CampusHireHub.BLL.Exceptions;
 using CampusHireHub.BLL.Services.Interfaces;
-using CampusHireHub.DAL.EF;
 using CampusHireHub.DAL.Model;
 using CampusHireHub.DAL.Repositories.Interfaces;
 using Microsoft.EntityFrameworkCore;
@@ -11,7 +10,6 @@ namespace CampusHireHub.BLL.Services.Implementations
 {
     public class TaskService : ITaskService
     {
-        private readonly AppDbContext _db;
         private readonly ITaskItemRepository _taskRepo;
         private readonly ITaskSkillRepository _taskSkillRepo;
         private readonly ITaskAttachmentRepository _attachmentRepo;
@@ -22,12 +20,11 @@ namespace CampusHireHub.BLL.Services.Implementations
         private readonly IFileStorageService _fileStorage;
         private readonly IMapper _mapper;
 
-        public TaskService(AppDbContext db, ITaskItemRepository taskRepo, ITaskSkillRepository taskSkillRepo,
+        public TaskService(ITaskItemRepository taskRepo, ITaskSkillRepository taskSkillRepo,
             ITaskAttachmentRepository attachmentRepo, ICategoryRepository categoryRepo,
             ITaskApplicationRepository applicationRepo, ITaskAssignmentRepository assignmentRepo,
             IUserRepository userRepo, IFileStorageService fileStorage, IMapper mapper)
         {
-            _db = db;
             _taskRepo = taskRepo;
             _taskSkillRepo = taskSkillRepo;
             _attachmentRepo = attachmentRepo;
@@ -81,10 +78,7 @@ namespace CampusHireHub.BLL.Services.Implementations
 
             if (dto.SkillIds.Count > 0)
             {
-                var validSkillIds = await _db.Skills
-                    .Where(s => dto.SkillIds.Contains(s.Id))
-                    .Select(s => s.Id)
-                    .ToListAsync();
+                var validSkillIds = await _taskSkillRepo.GetExistingSkillIdsAsync(dto.SkillIds);
                 var invalid = dto.SkillIds.Except(validSkillIds).ToList();
                 if (invalid.Count > 0)
                 {
@@ -111,8 +105,7 @@ namespace CampusHireHub.BLL.Services.Implementations
                 task.TaskSkills.Add(new TaskSkill { TaskId = task.Id, SkillId = skillId });
             }
 
-            _db.TaskItems.Add(task);
-            await _db.SaveChangesAsync();
+            await _taskRepo.AddAsync(task);
 
             return await GetByIdAsync(userId, task.Id);
         }
@@ -129,53 +122,9 @@ namespace CampusHireHub.BLL.Services.Implementations
                 throw AppException.BadRequest("minBudget can not be greater than maxBudget");
             }
 
-            var query = _db.TaskItems
-                .Include(t => t.Category)
-                .Include(t => t.TaskSkills).ThenInclude(ts => ts.Skill)
-                .Include(t => t.Attachments)
-                .Where(t => !t.IsDeleted && t.Status == "Open")
-                .AsNoTracking();
-
-            if (!string.IsNullOrWhiteSpace(search.Search))
-            {
-                string term = search.Search.Trim().ToLower();
-                query = query.Where(t => t.Title.ToLower().Contains(term)
-                    || t.Description.ToLower().Contains(term));
-            }
-            if (search.CategoryId.HasValue)
-            {
-                query = query.Where(t => t.CategoryId == search.CategoryId.Value);
-            }
-            if (search.MinBudget.HasValue)
-            {
-                query = query.Where(t => t.Budget >= search.MinBudget.Value);
-            }
-            if (search.MaxBudget.HasValue)
-            {
-                query = query.Where(t => t.Budget <= search.MaxBudget.Value);
-            }
-            if (search.DeadlineBefore.HasValue)
-            {
-                query = query.Where(t => t.Deadline <= search.DeadlineBefore.Value);
-            }
-            if (search.SkillId.HasValue)
-            {
-                query = query.Where(t => t.TaskSkills.Any(ts => ts.SkillId == search.SkillId.Value));
-            }
-
-            query = search.SortBy switch
-            {
-                "budget_asc" => query.OrderBy(t => t.Budget),
-                "budget_desc" => query.OrderByDescending(t => t.Budget),
-                "deadline" => query.OrderBy(t => t.Deadline),
-                _ => query.OrderByDescending(t => t.CreatedAt)
-            };
-
-            var totalCount = await query.CountAsync();
-            var items = await query
-                .Skip((search.Page - 1) * search.PageSize)
-                .Take(search.PageSize)
-                .ToListAsync();
+            var (items, totalCount) = await _taskRepo.SearchOpenAsync(search.Search, search.CategoryId,
+                search.MinBudget, search.MaxBudget, search.DeadlineBefore, search.SkillId, search.SortBy,
+                search.Page, search.PageSize);
 
             return new PagedResult<TaskDto>
             {
@@ -189,12 +138,7 @@ namespace CampusHireHub.BLL.Services.Implementations
 
         public async Task<TaskDto> GetByIdAsync(int userId, int taskId)
         {
-            var task = await _db.TaskItems
-                .Include(t => t.Category)
-                .Include(t => t.TaskSkills).ThenInclude(ts => ts.Skill)
-                .Include(t => t.Attachments)
-                .Include(t => t.Applications)
-                .FirstOrDefaultAsync(t => t.Id == taskId && !t.IsDeleted);
+            var task = await _taskRepo.GetDetailAsync(taskId);
 
             if (task == null)
             {
@@ -206,9 +150,7 @@ namespace CampusHireHub.BLL.Services.Implementations
 
         public async Task<TaskDto> UpdateAsync(int userId, int taskId, UpdateTaskDto dto)
         {
-            var task = await _db.TaskItems
-                .Include(t => t.TaskSkills)
-                .FirstOrDefaultAsync(t => t.Id == taskId && !t.IsDeleted);
+            var task = await _taskRepo.GetDetailAsync(taskId);
 
             if (task == null)
             {
@@ -244,10 +186,7 @@ namespace CampusHireHub.BLL.Services.Implementations
 
             if (dto.SkillIds.Count > 0)
             {
-                var validSkillIds = await _db.Skills
-                    .Where(s => dto.SkillIds.Contains(s.Id))
-                    .Select(s => s.Id)
-                    .ToListAsync();
+                var validSkillIds = await _taskSkillRepo.GetExistingSkillIdsAsync(dto.SkillIds);
                 var invalid = dto.SkillIds.Except(validSkillIds).ToList();
                 if (invalid.Count > 0)
                 {
@@ -262,21 +201,30 @@ namespace CampusHireHub.BLL.Services.Implementations
             task.Deadline = dto.Deadline;
             task.UpdatedAt = DateTime.UtcNow;
 
-            await _taskSkillRepo.RemoveByTaskAsync(task.Id);
-            foreach (var skillId in dto.SkillIds)
+            // keep the skills that are still selected, remove the others and add the new ones
+            foreach (var old in task.TaskSkills.Where(ts => !dto.SkillIds.Contains(ts.SkillId)).ToList())
+            {
+                task.TaskSkills.Remove(old);
+            }
+            foreach (var skillId in dto.SkillIds.Where(id => task.TaskSkills.All(ts => ts.SkillId != id)))
             {
                 task.TaskSkills.Add(new TaskSkill { TaskId = task.Id, SkillId = skillId });
             }
 
-            await _db.SaveChangesAsync();
+            try
+            {
+                await _taskRepo.SaveChangesAsync();
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                throw AppException.Conflict("This task was changed by someone else. Please refresh and try again");
+            }
             return await GetByIdAsync(userId, task.Id);
         }
 
         public async Task DeleteAsync(int userId, int taskId)
         {
-            var task = await _db.TaskItems
-                .Include(t => t.Applications)
-                .FirstOrDefaultAsync(t => t.Id == taskId && !t.IsDeleted);
+            var task = await _taskRepo.GetDetailAsync(taskId);
 
             if (task == null)
             {
@@ -303,15 +251,12 @@ namespace CampusHireHub.BLL.Services.Implementations
                 app.UpdatedAt = now;
             }
 
-            await _db.SaveChangesAsync();
+            await _taskRepo.SaveChangesAsync();
         }
 
         public async Task<TaskDto> CancelAsync(int userId, int taskId, CancelTaskDto dto)
         {
-            var task = await _db.TaskItems
-                .Include(t => t.Applications)
-                .Include(t => t.Assignments)
-                .FirstOrDefaultAsync(t => t.Id == taskId && !t.IsDeleted);
+            var task = await _taskRepo.GetDetailAsync(taskId);
 
             if (task == null)
             {
@@ -341,45 +286,12 @@ namespace CampusHireHub.BLL.Services.Implementations
                 throw AppException.BadRequest("This task can not be cancelled at the moment");
             }
 
-            using var transaction = await _db.Database.BeginTransactionAsync();
             try
             {
-                task.Status = "Cancelled";
-                task.CancelReason = dto.Reason.Trim();
-                task.UpdatedAt = now;
-
-                var activeAssignment = task.Assignments.FirstOrDefault(a => a.Status == "Active");
-                if (activeAssignment != null)
-                {
-                    activeAssignment.Status = "Cancelled";
-                    activeAssignment.EndedAt = now;
-                    activeAssignment.EndNote = dto.Reason.Trim();
-                    activeAssignment.UpdatedAt = now;
-
-                    var app = await _applicationRepo.GetByIdAsync(activeAssignment.ApplicationId);
-                    if (app != null && app.Status == "Pending")
-                    {
-                        app.Status = "Rejected";
-                        app.RejectReason = dto.Reason.Trim();
-                        app.DecidedAt = now;
-                        app.UpdatedAt = now;
-                    }
-                }
-
-                foreach (var app in task.Applications.Where(a => a.Status == "Pending"))
-                {
-                    app.Status = "Rejected";
-                    app.RejectReason = "Task was cancelled";
-                    app.DecidedAt = now;
-                    app.UpdatedAt = now;
-                }
-
-                await _db.SaveChangesAsync();
-                await transaction.CommitAsync();
+                await _taskRepo.CancelAsync(task, dto.Reason.Trim());
             }
             catch (DbUpdateConcurrencyException)
             {
-                await transaction.RollbackAsync();
                 throw AppException.Conflict("This task was changed by someone else. Please refresh and try again");
             }
 
@@ -388,9 +300,7 @@ namespace CampusHireHub.BLL.Services.Implementations
 
         public async Task<TaskDto> RepostAsync(int userId, int taskId, RepostTaskDto dto)
         {
-            var task = await _db.TaskItems
-                .Include(t => t.TaskSkills)
-                .FirstOrDefaultAsync(t => t.Id == taskId && !t.IsDeleted);
+            var task = await _taskRepo.GetDetailAsync(taskId);
 
             if (task == null)
             {
@@ -436,8 +346,7 @@ namespace CampusHireHub.BLL.Services.Implementations
                 newTask.TaskSkills.Add(new TaskSkill { SkillId = ts.SkillId });
             }
 
-            _db.TaskItems.Add(newTask);
-            await _db.SaveChangesAsync();
+            await _taskRepo.AddAsync(newTask);
 
             return await GetByIdAsync(userId, newTask.Id);
         }
@@ -445,7 +354,7 @@ namespace CampusHireHub.BLL.Services.Implementations
         public async Task<AttachmentDto> AddAttachmentAsync(int userId, int taskId, string fileName, Stream stream,
             string contentType, long size)
         {
-            var task = await _db.TaskItems.FirstOrDefaultAsync(t => t.Id == taskId && !t.IsDeleted);
+            var task = await _taskRepo.GetByIdAsync(taskId);
 
             if (task == null)
             {
@@ -460,7 +369,7 @@ namespace CampusHireHub.BLL.Services.Implementations
                 throw AppException.BadRequest("Attachments can only be added to open or in progress tasks");
             }
 
-            var count = await _db.TaskAttachments.CountAsync(a => a.TaskId == taskId);
+            var count = await _attachmentRepo.CountByTaskAsync(taskId);
             if (count >= 5)
             {
                 throw AppException.BadRequest("A task can have at most 5 attachments");
@@ -509,7 +418,7 @@ namespace CampusHireHub.BLL.Services.Implementations
                 throw AppException.NotFound("Attachment not found");
             }
 
-            var task = await _db.TaskItems.FirstOrDefaultAsync(t => t.Id == taskId && !t.IsDeleted);
+            var task = await _taskRepo.GetByIdAsync(taskId);
             if (task == null)
             {
                 throw AppException.NotFound("Task not found");
@@ -541,30 +450,13 @@ namespace CampusHireHub.BLL.Services.Implementations
 
         public async Task<List<TaskDto>> GetMyPostedAsync(int userId)
         {
-            var tasks = await _db.TaskItems
-                .Include(t => t.TaskSkills).ThenInclude(ts => ts.Skill)
-                .Where(t => t.PosterId == userId && !t.IsDeleted)
-                .OrderByDescending(t => t.CreatedAt)
-                .AsNoTracking()
-                .ToListAsync();
-
+            var tasks = await _taskRepo.GetByPosterAsync(userId);
             return tasks.Select(MapToDto).ToList();
         }
 
         public async Task<List<TaskDto>> GetMyWorkAsync(int userId)
         {
-            var taskIds = await _db.TaskAssignments
-                .Where(a => a.WorkerId == userId && (a.Status == "Active" || a.Status == "Completed"))
-                .Select(a => a.TaskId)
-                .ToListAsync();
-
-            var tasks = await _db.TaskItems
-                .Include(t => t.TaskSkills).ThenInclude(ts => ts.Skill)
-                .Where(t => taskIds.Contains(t.Id) && !t.IsDeleted)
-                .OrderByDescending(t => t.CreatedAt)
-                .AsNoTracking()
-                .ToListAsync();
-
+            var tasks = await _taskRepo.GetByWorkerAsync(userId);
             return tasks.Select(MapToDto).ToList();
         }
 

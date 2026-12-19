@@ -47,7 +47,12 @@ public class AllowedNotificationTypeAttribute : ValidationAttribute
 {
     private static readonly string[] AllowedTypes =
     {
-        "Report"
+        "Report",
+        "Application",
+        "Assignment",
+        "Submission",
+        "Review",
+        "Task"
     };
 
     public override bool IsValid(object? value)

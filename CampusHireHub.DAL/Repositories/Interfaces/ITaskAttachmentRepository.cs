@@ -7,6 +7,7 @@ namespace CampusHireHub.DAL.Repositories.Interfaces
         Task<TaskAttachment?> GetByIdAsync(int id);
         Task<TaskAttachment?> GetByIdAndTaskAsync(int id, int taskId);
         Task<List<TaskAttachment>> GetByTaskAsync(int taskId);
+        Task<int> CountByTaskAsync(int taskId);
         Task AddAsync(TaskAttachment attachment);
         Task DeleteAsync(TaskAttachment attachment);
     }
