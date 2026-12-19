@@ -213,7 +213,7 @@ namespace CampusHireHub.BLL.Services
 
             await _notificationService.CreateAsync(
                 report.ReporterId,
-                "Report",
+                "ReportResolved",
                 "Report Update",
                 $"Your report #{id} has been {status.ToLowerInvariant()}.",
                 "Report",

@@ -1,4 +1,4 @@
-﻿
+﻿using Microsoft.EntityFrameworkCore;
 using System;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
@@ -19,7 +19,9 @@ public class Report
     [ForeignKey(nameof(Reporter))]
     public int ReporterId { get; set; }
 
+    [DeleteBehavior(DeleteBehavior.Restrict)]
     public User? Reporter { get; set; }
+  
 
     [ForeignKey(nameof(ReportedUser))]
     public int? ReportedUserId { get; set; }
@@ -31,20 +33,20 @@ public class Report
     public int? ReportedReviewId { get; set; }
 
     [Required]
-    [MaxLength(100)]
+    [MaxLength(30)]
     [AllowedReportReason]
     public string Reason { get; set; } = string.Empty;
 
     [Required]
     [MaxLength(1000)]
-    public string Details { get; set; } = string.Empty;
+    public string? Details { get; set; } 
 
     [Required]
     [MaxLength(20)]
     [AllowedReportStatus]
     public string Status { get; set; } = "Pending";
 
-    [MaxLength(100)]
+    [MaxLength(20)]
     [AllowedAdminAction]
     public string? AdminAction { get; set; }
 
@@ -66,15 +68,14 @@ public class Report
 public class AllowedReportReasonAttribute : ValidationAttribute
 {
     private static readonly string[] AllowedReasons =
-    {
-        "Spam",
-        "Harassment",
-        "Inappropriate Content",
-        "Fraud",
-        "Fake Profile",
-        "Scam",
-        "Other"
-    };
+{
+    "Spam",
+    "Fraud",
+    "Inappropriate",
+    "Harassment",
+    "Plagiarism",
+    "Other"
+};
 
     public override bool IsValid(object? value)
     {
@@ -98,14 +99,12 @@ public class AllowedReportStatusAttribute : ValidationAttribute
 public class AllowedAdminActionAttribute : ValidationAttribute
 {
     private static readonly string[] AllowedActions =
-    {
-        "Warning",
-        "Content Removed",
-        "User Blocked",
-        "Report Dismissed",
-        "No Action"
-    };
-
+{
+    "None",
+    "Warned",
+    "ContentRemoved",
+    "UserBlocked"
+};
     public override bool IsValid(object? value)
     {
         if (value == null)
