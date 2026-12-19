@@ -23,6 +23,10 @@ namespace CampusHireHub.DAL.EF
         public DbSet<Profile> Profiles { get; set; }
         public DbSet<Skill> Skills { get; set; }
         public DbSet<UserSkill> UserSkills { get; set; }
+        public DbSet<Submission> Submissions { get; set; }
+        public DbSet<SubmissionFile> SubmissionFiles { get; set; }
+        public DbSet<SubmissionLink> SubmissionLinks { get; set; }
+        public DbSet<Review> Reviews { get; set; }
 
         public DbSet<Category> Categories { get; set; }
         public DbSet<TaskItem> TaskItems { get; set; }
