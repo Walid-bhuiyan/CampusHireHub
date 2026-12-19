@@ -1,6 +1,188 @@
-@CampusHireHub_HostAddress = http://localhost:5094
+@baseUrl = http://localhost:5094/api
+# after login copy accessToken / refreshToken here
+@accessToken = paste_access_token_here
+@refreshToken = paste_refresh_token_here
 
-GET {{CampusHireHub_HostAddress}}/weatherforecast/
-Accept: application/json
+### Register
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
 
-###
+{
+  "fullName": "Walid Bhuiyan",
+  "email": "walid@example.com",
+  "password": "Passw0rd!",
+  "confirmPassword": "Passw0rd!",
+  "acceptTerms": true
+}
+
+### Verify email (OTP is printed in the console when Smtp:Host is empty)
+POST {{baseUrl}}/auth/verify-email
+Content-Type: application/json
+
+{
+  "email": "walid@example.com",
+  "code": "123456"
+}
+
+### Resend verification OTP
+POST {{baseUrl}}/auth/resend-verification
+Content-Type: application/json
+
+{
+  "email": "walid@example.com"
+}
+
+### Login
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "walid@example.com",
+  "password": "Passw0rd!"
+}
+
+### Current user
+GET {{baseUrl}}/auth/me
+Authorization: Bearer {{accessToken}}
+
+### Refresh token
+POST {{baseUrl}}/auth/refresh
+Content-Type: application/json
+
+{
+  "refreshToken": "{{refreshToken}}"
+}
+
+### Forgot password
+POST {{baseUrl}}/auth/forgot-password
+Content-Type: application/json
+
+{
+  "email": "walid@example.com"
+}
+
+### Reset password
+POST {{baseUrl}}/auth/reset-password
+Content-Type: application/json
+
+{
+  "email": "walid@example.com",
+  "code": "123456",
+  "newPassword": "NewPassw0rd!",
+  "confirmPassword": "NewPassw0rd!"
+}
+
+### Change password
+POST {{baseUrl}}/auth/change-password
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "currentPassword": "Passw0rd!",
+  "newPassword": "NewPassw0rd!",
+  "confirmPassword": "NewPassw0rd!"
+}
+
+### Logout (this device)
+POST {{baseUrl}}/auth/logout
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "refreshToken": "{{refreshToken}}"
+}
+
+### Logout from all devices
+POST {{baseUrl}}/auth/logout-all
+Authorization: Bearer {{accessToken}}
+
+### Apply to a task
+POST {{baseUrl}}/taskapplication
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "taskId": 1,
+  "coverMessage": "I can finish this task within 3 days with good quality",
+  "proposedPrice": 1200,
+  "estimatedDays": 3
+}
+
+### My applications
+GET {{baseUrl}}/taskapplication/my
+Authorization: Bearer {{accessToken}}
+
+### All applications of my task (poster only)
+GET {{baseUrl}}/taskapplication/task/1
+Authorization: Bearer {{accessToken}}
+
+### One application
+GET {{baseUrl}}/taskapplication/1
+Authorization: Bearer {{accessToken}}
+
+### Edit my pending application
+PUT {{baseUrl}}/taskapplication/1
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "coverMessage": "Updated: I can finish this task within 2 days",
+  "proposedPrice": 1000,
+  "estimatedDays": 2
+}
+
+### Withdraw my application
+PATCH {{baseUrl}}/taskapplication/1/withdraw
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "reason": "Got busy with exams"
+}
+
+### Reject an application (poster)
+PATCH {{baseUrl}}/taskapplication/1/reject
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "reason": "Price is too high for this task"
+}
+
+### Accept an application (poster) -> creates assignment
+PATCH {{baseUrl}}/taskapplication/1/accept
+Authorization: Bearer {{accessToken}}
+
+### Tasks I am working on
+GET {{baseUrl}}/taskassignment/my
+Authorization: Bearer {{accessToken}}
+
+### Assignments on tasks I posted
+GET {{baseUrl}}/taskassignment/posted
+Authorization: Bearer {{accessToken}}
+
+### Assignments of a task
+GET {{baseUrl}}/taskassignment/task/1
+Authorization: Bearer {{accessToken}}
+
+### One assignment
+GET {{baseUrl}}/taskassignment/1
+Authorization: Bearer {{accessToken}}
+
+### Abandon (worker)
+PATCH {{baseUrl}}/taskassignment/1/abandon
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "reason": "Can not continue because of personal problem"
+}
+
+### Cancel (poster)
+PATCH {{baseUrl}}/taskassignment/1/cancel
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "reason": "Worker is not responding"
+}

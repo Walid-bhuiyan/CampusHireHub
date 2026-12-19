@@ -46,6 +46,7 @@ public class ValidEndedAt : ValidationAttribute
 [Table("TaskAssignments")]
 [Index(nameof(ApplicationId), IsUnique = true)]
 [Index(nameof(WorkerId))]
+[Index(nameof(TaskId))]
 public class TaskAssignment
 {
     [Key]
@@ -75,6 +76,10 @@ public class TaskAssignment
     public string? EndNote { get; set; }
 
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+
+    [ForeignKey(nameof(TaskId))]
+    [DeleteBehavior(DeleteBehavior.Restrict)]
+    public TaskItem Task { get; set; } = null!;
 
     [ForeignKey(nameof(WorkerId))]
     [DeleteBehavior(DeleteBehavior.Restrict)]
