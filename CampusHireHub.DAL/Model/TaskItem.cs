@@ -101,4 +101,6 @@ public class TaskItem
 
     public ICollection<TaskApplication> Applications { get; set; } = new List<TaskApplication>();
     public ICollection<TaskAssignment> Assignments { get; set; } = new List<TaskAssignment>();
+    public ICollection<TaskSkill> TaskSkills { get; set; } = new List<TaskSkill>();
+    public ICollection<TaskAttachment> Attachments { get; set; } = new List<TaskAttachment>();
 }

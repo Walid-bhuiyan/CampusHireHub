@@ -27,5 +27,9 @@ namespace CampusHireHub.DAL.EF
         public DbSet<Category> Categories { get; set; }
         public DbSet<TaskItem> TaskItems { get; set; }
 
+        // Member 2 - Task and Category
+        public DbSet<TaskSkill> TaskSkills { get; set; }
+        public DbSet<TaskAttachment> TaskAttachments { get; set; }
+
     }
 }
