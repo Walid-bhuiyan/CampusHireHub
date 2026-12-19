@@ -5,6 +5,6 @@ namespace CampusHireHub.BLL.Services.Interfaces;
 public interface IReviewService
 {
     Task<List<ReviewDto>> GetPublicByTaskAsync(int taskId);
-    Task<ReviewDto> CreateAsync(int assignmentId, string direction, ReviewInputDto dto);
-    Task<ReviewDto> UpdateAsync(int id, ReviewInputDto dto);
+    Task<ReviewDto> CreateAsync(int userId, int taskId, ReviewInputDto dto);
+    Task<ReviewDto> UpdateAsync(int userId, int id, ReviewInputDto dto);
 }

@@ -1,6 +1,7 @@
 using AutoMapper;
 using CampusHireHub.BLL.DTOs.Application;
 using CampusHireHub.BLL.Exceptions;
+using CampusHireHub.BLL.Services;
 using CampusHireHub.BLL.Services.Interfaces;
 using CampusHireHub.DAL.Model;
 using CampusHireHub.DAL.Repositories.Interfaces;
@@ -14,14 +15,16 @@ namespace CampusHireHub.BLL.Services.Implementations
         private readonly ITaskItemRepository _taskRepo;
         private readonly IUserRepository _userRepo;
         private readonly IMapper _mapper;
+        private readonly INotificationService _notifications;
 
         public TaskApplicationService(ITaskApplicationRepository applicationRepo, ITaskItemRepository taskRepo,
-            IUserRepository userRepo, IMapper mapper)
+            IUserRepository userRepo, IMapper mapper, INotificationService notifications)
         {
             _applicationRepo = applicationRepo;
             _taskRepo = taskRepo;
             _userRepo = userRepo;
             _mapper = mapper;
+            _notifications = notifications;
         }
 
         public async Task<ApplicationDto> ApplyAsync(int userId, CreateApplicationDto dto)
@@ -79,6 +82,7 @@ namespace CampusHireHub.BLL.Services.Implementations
 
             application.Task = task;
             application.Applicant = user;
+            await NotifyAsync(task.PosterId, "New application", $"{user.FullName} applied to your task \"{task.Title}\"", application.Id);
             return _mapper.Map<ApplicationDto>(application);
         }
 
@@ -187,6 +191,8 @@ namespace CampusHireHub.BLL.Services.Implementations
             application.UpdatedAt = now;
 
             await _applicationRepo.UpdateAsync(application);
+            await NotifyAsync(application.ApplicantId, "Application rejected",
+                $"Your application for \"{application.Task.Title}\" was rejected", application.Id);
             return _mapper.Map<ApplicationDto>(application);
         }
 
@@ -224,11 +230,25 @@ namespace CampusHireHub.BLL.Services.Implementations
             try
             {
                 var assignment = await _applicationRepo.AcceptAsync(application);
+                await NotifyAsync(application.ApplicantId, "Application accepted",
+                    $"You got the task \"{task.Title}\". You can start working now", application.Id);
                 return _mapper.Map<AssignmentDto>(assignment);
             }
             catch (DbUpdateConcurrencyException)
             {
                 throw AppException.Conflict("This task was changed by someone else. Please refresh and try again");
+            }
+        }
+
+        // a notification should never break the main action
+        private async Task NotifyAsync(int userId, string title, string message, int applicationId)
+        {
+            try
+            {
+                await _notifications.CreateAsync(userId, "Application", title, message, "TaskApplication", applicationId);
+            }
+            catch (Exception)
+            {
             }
         }
 

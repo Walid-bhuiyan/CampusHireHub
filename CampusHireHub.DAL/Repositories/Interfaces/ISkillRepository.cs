@@ -16,5 +16,11 @@ public interface ISkillRepository
 
     void RemoveUserSkills(List<UserSkill> userSkills);
 
+    Task<Skill?> GetByIdAsync(int id);
+
+    Task<bool> IsUsedAsync(int skillId);
+
+    void RemoveSkill(Skill skill);
+
     Task SaveChangesAsync();
 }

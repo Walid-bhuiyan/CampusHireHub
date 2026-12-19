@@ -8,5 +8,6 @@ namespace CampusHireHub.DAL.Repositories.Interfaces
         Task<bool> ExistsAsync(int taskId, int skillId);
         Task AddRangeAsync(List<TaskSkill> taskSkills);
         Task RemoveByTaskAsync(int taskId);
+        Task<List<int>> GetExistingSkillIdsAsync(List<int> skillIds);
     }
 }

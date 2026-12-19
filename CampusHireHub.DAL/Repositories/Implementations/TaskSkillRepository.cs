@@ -40,5 +40,10 @@ namespace CampusHireHub.DAL.Repositories.Implementations
                 _db.TaskSkills.RemoveRange(skills);
             }
         }
+
+        public async Task<List<int>> GetExistingSkillIdsAsync(List<int> skillIds)
+        {
+            return await _db.Skills.Where(s => skillIds.Contains(s.Id)).Select(s => s.Id).ToListAsync();
+        }
     }
 }
