@@ -479,6 +479,45 @@ namespace CampusHireHub.DAL.Migrations
                     b.ToTable("TaskAssignments");
                 });
 
+            modelBuilder.Entity("CampusHireHub.DAL.Model.TaskAttachment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<long>("SizeBytes")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("StoredPath")
+                        .IsRequired()
+                        .HasMaxLength(400)
+                        .HasColumnType("nvarchar(400)");
+
+                    b.Property<int>("TaskId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TaskId");
+
+                    b.ToTable("TaskAttachments");
+                });
+
             modelBuilder.Entity("CampusHireHub.DAL.Model.TaskItem", b =>
                 {
                     b.Property<int>("Id")
@@ -552,6 +591,21 @@ namespace CampusHireHub.DAL.Migrations
                     b.HasIndex("Status");
 
                     b.ToTable("TaskItems");
+                });
+
+            modelBuilder.Entity("CampusHireHub.DAL.Model.TaskSkill", b =>
+                {
+                    b.Property<int>("TaskId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SkillId")
+                        .HasColumnType("int");
+
+                    b.HasKey("TaskId", "SkillId");
+
+                    b.HasIndex("SkillId");
+
+                    b.ToTable("TaskSkills");
                 });
 
             modelBuilder.Entity("CampusHireHub.DAL.Model.User", b =>
@@ -770,6 +824,17 @@ namespace CampusHireHub.DAL.Migrations
                     b.Navigation("Worker");
                 });
 
+            modelBuilder.Entity("CampusHireHub.DAL.Model.TaskAttachment", b =>
+                {
+                    b.HasOne("CampusHireHub.DAL.Model.TaskItem", "Task")
+                        .WithMany("Attachments")
+                        .HasForeignKey("TaskId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Task");
+                });
+
             modelBuilder.Entity("CampusHireHub.DAL.Model.TaskItem", b =>
                 {
                     b.HasOne("CampusHireHub.DAL.Model.Category", "Category")
@@ -794,6 +859,25 @@ namespace CampusHireHub.DAL.Migrations
                     b.Navigation("Poster");
 
                     b.Navigation("RepostedFromTask");
+                });
+
+            modelBuilder.Entity("CampusHireHub.DAL.Model.TaskSkill", b =>
+                {
+                    b.HasOne("CampusHireHub.DAL.Model.Skill", "Skill")
+                        .WithMany()
+                        .HasForeignKey("SkillId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CampusHireHub.DAL.Model.TaskItem", "Task")
+                        .WithMany("TaskSkills")
+                        .HasForeignKey("TaskId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Skill");
+
+                    b.Navigation("Task");
                 });
 
             modelBuilder.Entity("CampusHireHub.DAL.Model.UserSkill", b =>
@@ -830,6 +914,10 @@ namespace CampusHireHub.DAL.Migrations
                     b.Navigation("Applications");
 
                     b.Navigation("Assignments");
+
+                    b.Navigation("Attachments");
+
+                    b.Navigation("TaskSkills");
                 });
 
             modelBuilder.Entity("CampusHireHub.DAL.Model.User", b =>

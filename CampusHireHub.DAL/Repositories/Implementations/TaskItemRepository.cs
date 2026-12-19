@@ -18,5 +18,10 @@ namespace CampusHireHub.DAL.Repositories.Implementations
         {
             return await _db.TaskItems.FirstOrDefaultAsync(t => t.Id == id && !t.IsDeleted);
         }
+
+        public async Task<bool> AnyTaskForCategoryAsync(int categoryId)
+        {
+            return await _db.TaskItems.AnyAsync(t => t.CategoryId == categoryId && !t.IsDeleted);
+        }
     }
 }

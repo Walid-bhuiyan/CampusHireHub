@@ -23,6 +23,12 @@ public static class DependencyInjection
         services.AddScoped<ITaskApplicationService, TaskApplicationService>();
         services.AddScoped<ITaskAssignmentService, TaskAssignmentService>();
 
+        // Member 2 - Task and Category
+        services.AddScoped<ICategoryService, CategoryService>();
+        services.AddScoped<ITaskService, TaskService>();
+        services.AddScoped<IFileStorageService, FileStorageService>();
+        services.AddHostedService<TaskExpiryJob>();
+
         services.AddScoped<INotificationService, NotificationService>();
         services.AddScoped<IReportService, ReportService>();
         services.AddScoped<IAdminService, AdminService>();
