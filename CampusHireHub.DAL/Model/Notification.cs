@@ -26,7 +26,7 @@ public class Notification
     [AllowedNotificationType]
     public string Type { get; set; } = string.Empty;
 
-    [MaxLength(50)]
+    [MaxLength(30)]
     public string? RelatedEntityType { get; set; }
 
     public int? RelatedEntityId { get; set; }

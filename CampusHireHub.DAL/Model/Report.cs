@@ -39,14 +39,14 @@ public class Report
 
     [Required]
     [MaxLength(1000)]
-    public string? Details { get; set; } = string.Empty;
+    public string? Details { get; set; } 
 
     [Required]
     [MaxLength(20)]
     [AllowedReportStatus]
     public string Status { get; set; } = "Pending";
 
-    [MaxLength(100)]
+    [MaxLength(20)]
     [AllowedAdminAction]
     public string? AdminAction { get; set; }
 
